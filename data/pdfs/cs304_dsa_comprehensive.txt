@@ -1,0 +1,84 @@
+# CS-304: DATA STRUCTURES & ALGORITHMS - RIGOROUS ASYMPTOTICS & SYSTEM COMPLEXITY
+Reference: Introduction to Algorithms (Cormen, Leiserson, Rivest, Stein, 4th Ed)
+
+## UNIT 1: ASYMPTOTIC NOTATION, RECURRENCES & AMORTIZATION
+Asymptotic notation characterizes algorithm efficiency independently of specific hardware or compilers.
+1. Big-O Notation ($O(g(n))$): Upper Bound. $f(n) \in O(g(n))$ if $\exists c > 0, n_0 > 0$ such that $0 \le f(n) \le c \cdot g(n)$ for all $n \ge n_0$.
+2. Big-Omega ($\Omega(g(n))$): Lower Bound. $f(n) \in \Omega(g(n))$ if $\exists c > 0, n_0 > 0$ such that $0 \le c \cdot g(n) \le f(n)$ for all $n \ge n_0$.
+3. Big-Theta ($\Theta(g(n))$): Asymptotically Tight Bound. Holds if $f(n) \in O(g(n))$ and $f(n) \in \Omega(g(n))$.
+
+### Master Theorem for Divide-and-Conquer Recurrences
+For recurrence relations of the form $T(n) = aT(n/b) + f(n)$ where $a \ge 1, b > 1$:
+Let critical exponent be $c_{crit} = \log_b a$.
+1. Case 1: If $f(n) = O(n^{c_{crit} - \epsilon})$ for some $\epsilon > 0$, then $T(n) = \Theta(n^{\log_b a})$.
+2. Case 2: If $f(n) = \Theta(n^{c_{crit}} \log^k n)$ for $k \ge 0$, then $T(n) = \Theta(n^{\log_b a} \log^{k+1} n)$.
+3. Case 3: If $f(n) = \Omega(n^{c_{crit} + \epsilon})$ for $\epsilon > 0$, and regularity condition $a f(n/b) \le c f(n)$ holds for $c < 1$, then $T(n) = \Theta(f(n))$.
+
+### Amortized Analysis Techniques
+Calculates the average running time per operation over a worst-case sequence of operations:
+- Aggregate Method: Show sequence of $n$ operations takes total time $T(n)$; amortized cost is $T(n) / n$.
+- Accounting (Banker's) Method: Assign artificial credits to cheap operations to pay for expensive future operations (e.g., dynamic array capacity doubling has amortized $O(1)$ push).
+- Potential Method: Defines potential function $\Phi(D)$ mapping data structure state to real number. Amortized cost $\hat{c}_i = c_i + \Phi(D_i) - \Phi(D_{i-1})$.
+
+## UNIT 2: ADVANCED TREE STRUCTURES & BALANCING MECHANICS
+### Binary Search Tree (BST) Invariant
+For every node $X$: all keys in left subtree are strictly less than $X.key$, and all keys in right subtree are strictly greater than $X.key$. Inorder traversal visits keys in ascending sorted order. Worst case degrades to $O(n)$ linear chain on pre-sorted inputs.
+
+### AVL Trees (Strict Height Balance)
+- Balance Factor $BF(node) = Height(LeftSubtree) - Height(RightSubtree) \in \{-1, 0, +1\}$.
+- If $|BF| > 1$, self-balancing rotations restore height balance in $O(1)$ time:
+  1. Left-Left (LL) Heavy: Single Right Rotation.
+  2. Right-Right (RR) Heavy: Single Left Rotation.
+  3. Left-Right (LR) Heavy: Double Rotation (Left rotate child, Right rotate parent).
+  4. Right-Left (RL) Heavy: Double Rotation (Right rotate child, Left rotate parent).
+- Maximum height $h < 1.44 \log_2(n + 2)$. Search, insert, and delete are strictly $O(\log n)$.
+
+### Red-Black Trees (Relaxed Color Invariants)
+A self-balancing BST where each node is colored Red or Black:
+1. Every node is either Red or Black. The root is always Black.
+2. Every leaf (NIL pointer) is Black.
+3. If a node is Red, both of its children MUST be Black (no consecutive red nodes).
+4. For each node, all simple paths from the node to descendant leaves contain the exact same number of Black nodes (Black-Height invariant).
+- Maximum height $h \le 2 \log_2(n + 1)$. Widely adopted in standard libraries (C++ `std::map`, Java `TreeMap`, Linux Completely Fair Scheduler) due to fewer rotations on insert/delete than AVL.
+
+## UNIT 3: GRAPH ALGORITHMS & TOPOLOGICAL SORTING
+Graphs $G = (V, E)$ represented via Adjacency Matrix ($O(|V|^2)$ memory, $O(1)$ edge lookup) or Adjacency List ($O(|V| + |E|)$ memory, optimal for sparse real-world graphs).
+
+### Graph Traversals
+- Breadth-First Search (BFS): Uses FIFO queue. Discovers shortest path in terms of hop count on unweighted graphs. Time $O(|V| + |E|)$.
+- Depth-First Search (DFS): Uses recursion/LIFO stack. Labels edges as Tree, Back, Forward, or Cross edges. A directed graph has a cycle IF AND ONLY IF DFS encounters a Back edge. Time $O(|V| + |E|)$.
+
+### Topological Sort & Kahn's Algorithm
+Topological sorting of a Directed Acyclic Graph (DAG) is a linear ordering of vertices such that for every directed edge $(u, v)$, vertex $u$ comes before $v$.
+Kahn's Algorithm (In-degree Queue Method):
+1. Compute in-degree (number of incoming edges) for every vertex in $G$.
+2. Enqueue all vertices with in-degree 0 into a FIFO queue.
+3. While queue is not empty:
+   - Dequeue vertex $u$ and append to topological order list.
+   - For each neighbor $v$ of $u$: decrement in-degree of $v$ by 1.
+   - If in-degree of $v$ becomes 0, enqueue $v$.
+4. If output order length $< |V|$, the graph contains at least one cycle (cannot be topologically sorted). Complexity $O(|V| + |E|)$.
+
+### Shortest Path Algorithms
+1. Dijkstra's Algorithm: Greedy single-source shortest path on graphs with non-negative edge weights. Maintains min-priority queue of tentative distances. Time $O((|V| + |E|)\log|V|)$.
+2. Bellman-Ford Algorithm: Handles negative edge weights. Relaxes all $|E|$ edges $|V| - 1$ times. Can detect negative weight cycles. Time $O(|V| \cdot |E|)$.
+3. Floyd-Warshall Algorithm: Dynamic programming all-pairs shortest path: $D^{(k)}[i][j] = \min(D^{(k-1)}[i][j], D^{(k-1)}[i][k] + D^{(k-1)}[k][j])$. Time $O(|V|^3)$.
+
+## UNIT 4: DYNAMIC PROGRAMMING PRINCIPLES & FORMULATION
+Dynamic Programming solves optimization problems by breaking them into overlapping subproblems and memoizing results to eliminate redundant computation.
+
+### Two Key Ingredients of Dynamic Programming
+1. Optimal Substructure: An optimal solution to the overall problem contains within it optimal solutions to subproblems.
+2. Overlapping Subproblems: A recursive algorithm revisits the same subproblems repeatedly rather than generating new subproblems.
+
+### Classic Formulations
+1. 0/1 Knapsack Problem:
+   - State: $DP[i][w]$ represents maximum value achievable using a subset of items $1 \dots i$ with maximum weight capacity $w$.
+   - Recurrence: If $weight[i] > w$: $DP[i][w] = DP[i-1][w]$.
+     Else: $DP[i][w] = \max(DP[i-1][w], DP[i-1][w - weight[i]] + value[i])$.
+   - Complexity: $O(N \cdot W)$ pseudo-polynomial time, space optimizable to $O(W)$ using 1D array traversed backward.
+2. Longest Common Subsequence (LCS):
+   - State: $DP[i][j]$ is length of LCS between string $X[1 \dots i]$ and $Y[1 \dots j]$.
+   - Recurrence: If $X[i] == Y[j]$: $DP[i][j] = DP[i-1][j-1] + 1$.
+     Else: $DP[i][j] = \max(DP[i-1][j], DP[i][j-1])$.
+   - Time & Space: $O(M \cdot N)$.

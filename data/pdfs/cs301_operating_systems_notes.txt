@@ -1,0 +1,69 @@
+# ==============================================================================
+# CS-301: OPERATING SYSTEMS - UNIVERSITY LECTURE NOTES & FOUNDATIONS
+# Reference: Operating System Concepts (Silberschatz, Galvin, Gagne 10th Ed)
+# ==============================================================================
+
+## Unit 1: Operating System Architecture & Dual Mode Operation
+An Operating System is system software acting as an intermediary between computer hardware and user applications.
+Hardware provides at least two separate execution rings:
+1. User Mode (Ring 3, Mode Bit = 1): Application code runs here. Direct access to physical memory management and privileged CPU registers is trapped.
+2. Kernel Mode (Ring 0, Mode Bit = 0): Operating system kernel runs with unrestricted hardware access.
+
+System Calls provide an interface to kernel services. When user code calls read() or fork(), the CPU executes a software trap, transitions to Kernel Mode (Mode Bit = 0), looks up the interrupt vector table (IDT), executes the privileged handler, and returns via sysret with Mode Bit = 1.
+
+## Unit 2: Process Management & CPU Scheduling
+A Process is a program in execution represented by a Process Control Block (PCB):
+- Process ID (PID) & Parent PID (PPID)
+- Program Counter (PC) & CPU Registers
+- Memory space bounds (page table pointers, mm_struct)
+- Open File Descriptors table
+
+Process States: New -> Ready -> Running -> Waiting (Blocked) -> Terminated.
+Schedulers:
+- Short-term scheduler (CPU scheduler): Selects from ready queue for CPU allocation.
+- Long-term scheduler: Controls degree of multiprogramming.
+- Medium-term scheduler: Handles swapping between RAM and backing disk.
+
+CPU Scheduling Algorithms:
+- FCFS (First-Come, First-Served): Simple, non-preemptive, suffers from Convoy Effect.
+- SJF (Shortest Job First): Provably optimal average waiting time; preemptive version is SRTF (Shortest Remaining Time First).
+- Round Robin (RR): Preemptive, assigns fixed time quantum. Too large quantum degrades to FCFS; too small quantum causes excessive context switch overhead.
+- Multilevel Feedback Queue (MLFQ): Dynamically adjusts priority based on CPU burst history.
+
+## Unit 3: Synchronization & Deadlocks
+The Critical Section Problem requires three properties:
+1. Mutual Exclusion: At most one process in critical section.
+2. Progress: Selection cannot be postponed indefinitely if critical section is vacant.
+3. Bounded Waiting: Bound on number of times other processes enter critical section before a request is granted.
+
+Semaphores:
+- Counting semaphore: Initialized to integer N, controls access to resource pool.
+- Binary semaphore (Mutex): Initialized to 1, provides mutual exclusion.
+- wait() / P() decrements semaphore; signal() / V() increments semaphore.
+
+Deadlocks require four Coffman conditions simultaneously:
+1. Mutual Exclusion: Non-shareable resource.
+2. Hold and Wait: Process holds resources while requesting more.
+3. No Preemption: Resources cannot be forcibly revoked.
+4. Circular Wait: Chain of processes each waiting for resource held by next.
+
+Banker's Algorithm: A deadlock avoidance algorithm using resource-allocation graphs, checking whether allocation maintains a Safe State (exists safe sequence <P1, P2, ... Pn>).
+
+## Unit 4: Memory Management & Virtual Memory
+Paging divides virtual memory into fixed-size Pages (typically 4 KB) and physical memory into Frames.
+The Page Table maps Virtual Page Number (VPN) to Physical Frame Number (PFN).
+Translation Lookaside Buffer (TLB): High-speed associative hardware cache for page table lookups.
+Effective Access Time (EAT) = Hit_Ratio * (TLB_access + RAM_access) + (1 - Hit_Ratio) * (TLB_access + 2 * RAM_access).
+
+Virtual Memory & Demand Paging:
+Pages are loaded into RAM only when accessed.
+A Page Fault occurs when a referenced page has its valid/invalid bit set to 0.
+Page Fault Handling sequence:
+1. Memory Management Unit (MMU) traps to OS kernel.
+2. Kernel saves process state and checks if memory reference was valid.
+3. Kernel allocates a free frame in physical RAM (invoking Page Replacement if full).
+4. Kernel issues disk I/O to read page from swap space into frame.
+5. Kernel updates Page Table valid bit to 1.
+6. Kernel restores process context and restarts the faulting instruction.
+
+Page Replacement Algorithms: FIFO (suffers from Belady's Anomaly), Optimal (MIN), and LRU (Least Recently Used using clock or stack).

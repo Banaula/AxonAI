@@ -1,0 +1,50 @@
+# ==============================================================================
+# CS-303: COMPUTER NETWORKS - UNIVERSITY LECTURE NOTES & PROTOCOLS
+# Reference: Computer Networks: A Top-Down Approach (Kurose & Ross 8th Ed)
+# ==============================================================================
+
+## Unit 1: Layered Network Architecture (OSI 7-Layer & TCP/IP)
+Modular layered stacks decouple physical transmission from higher-level application logic.
+The 7 OSI Layers:
+7. Application Layer: User interaction protocols (HTTP/1.1, HTTP/2, HTTP/3, DNS, SSH, SMTP).
+6. Presentation Layer: Syntax conversion, encryption/TLS serialization.
+5. Session Layer: Dialogue control, token management, session checkpoints.
+4. Transport Layer: End-to-end process-to-process communication, port multiplexing, reliability (TCP, UDP).
+3. Network Layer: Host-to-host logical IP addressing and packet routing across intermediate routers (IPv4, IPv6, ICMP, BGP, OSPF).
+2. Data Link Layer: Hop-to-hop framing, hardware MAC addressing, error detection via CRC (Ethernet 802.3, Wi-Fi 802.11).
+1. Physical Layer: Raw bit transmission over physical medium (copper Cat6, fiber optic, radio frequency).
+
+Encapsulation adds headers at each descending layer:
+Data (App) -> Segment (TCP + ports) -> Packet (IP + IP addresses) -> Frame (Ethernet + MAC + CRC) -> Bits.
+
+## Unit 2: Transport Layer: TCP vs UDP & Congestion Control
+Comparison:
+- UDP (User Datagram Protocol): Connectionless, unreliable, zero connection setup latency, no congestion control. Best for real-time gaming, VoIP, DNS, and QUIC.
+- TCP (Transmission Control Protocol): Connection-oriented, full duplex, byte-stream, reliable in-order delivery, flow control, and congestion control.
+
+TCP 3-Way Handshake Connection Establishment:
+1. Client -> Server: SYN (Sequence Number = x)
+2. Server -> Client: SYN-ACK (Seq = y, Ack = x + 1)
+3. Client -> Server: ACK (Seq = x + 1, Ack = y + 1)
+
+TCP Flow Control vs Congestion Control:
+- Flow Control: Protects receiver from buffer overflow using Receive Window (rwnd) advertised in TCP header.
+- Congestion Control: Protects intermediate network links from congestion collapse using Congestion Window (cwnd) maintained by sender.
+- Effective Transmission Window = min(cwnd, rwnd).
+
+TCP Congestion Control Algorithms (AIMD - Additive Increase Multiplicative Decrease):
+1. Slow Start: cwnd begins at 1 MSS (Maximum Segment Size) and doubles every Round Trip Time (RTT) exponentially until ssthresh (slow start threshold).
+2. Congestion Avoidance: Once cwnd >= ssthresh, cwnd increases linearly by 1 MSS per RTT.
+3. Fast Retransmit / Fast Recovery (3 Duplicate ACKs): Multiplicative decrease: ssthresh = cwnd / 2; cwnd = ssthresh + 3 MSS.
+4. Timeout: Severe loss indication: ssthresh = cwnd / 2; cwnd resets to 1 MSS, reverting to Slow Start.
+
+## Unit 3: Network Routing Algorithms
+- Link-State Routing (Dijkstra's Algorithm): Every router builds a complete topology graph of the autonomous system and computes shortest paths to all destinations. Used in OSPF.
+- Distance-Vector Routing (Bellman-Ford Algorithm): Distributed and asynchronous. Each router periodically exchanges its distance vector table with direct neighbors. Suffers from Count-to-Infinity problem (mitigated by Split Horizon and Poison Reverse). Used in RIP.
+
+## Unit 4: Application Layer & Modern Web (DNS, HTTP/2, HTTP/3 QUIC, TLS)
+- DNS (Domain Name System): Hierarchical distributed database mapping human-readable hostnames to IP addresses (Root servers -> TLD servers -> Authoritative servers).
+- HTTP Evolution:
+  - HTTP/1.1: Persistent connections, but Head-of-Line (HoL) blocking at application level.
+  - HTTP/2: Binary framing, multiplexing multiple streams over a single TCP connection, HPACK header compression, server push. Suffers from TCP-level Head-of-Line blocking when packets drop.
+  - HTTP/3: Built on QUIC protocol over UDP. Eliminates TCP Head-of-Line blocking, integrates TLS 1.3 encryption by default, and supports connection migration across changing client IP addresses.

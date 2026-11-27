@@ -1,0 +1,71 @@
+# CS-303: COMPUTER NETWORKS - PROTOCOL ARCHITECTURE & SYSTEMS ENGINEERING
+Reference: Computer Networking: A Top-Down Approach (Kurose & Ross, 8th Ed)
+
+## UNIT 1: NETWORK ARCHITECTURE, OSI 7-LAYER & TCP/IP MODELS
+Modern computer networks are organized into layered protocol stacks, isolating responsibilities through standard interfaces.
+
+### OSI 7-Layer Reference Model vs TCP/IP Suite
+1. Physical Layer: Transmission of raw, unstructured bitstreams over physical mediums (copper wire, fiber optics, wireless RF). Defines voltages, baud rates, pinouts.
+2. Data Link Layer (Frames): Node-to-node hop delivery over shared mediums. MAC addressing (48-bit EUI-48), framing, error detection via Cyclic Redundancy Check (CRC-32), and media access control (CSMA/CD on Ethernet, CSMA/CA on Wi-Fi).
+3. Network Layer (Packets): Host-to-host logical routing across heterogeneous networks. Logical IPv4/IPv6 addressing, routing algorithms, packet fragmentation, and ICMP diagnostics.
+4. Transport Layer (Segments): Process-to-process communication multiplexing via 16-bit Port Numbers. Connection management, reliability, flow control, and congestion control (TCP vs UDP).
+5. Application Layer (Messages): End-user network applications and semantics: HTTP, DNS, SMTP, SSH, WebSockets.
+
+### Encapsulation and Protocol Data Units (PDUs)
+Data is encapsulated downward: Application Data -> Transport Segment (TCP/UDP header) -> Network Packet (IP header) -> Data Link Frame (MAC header + CRC trailer) -> Physical Bits.
+
+## UNIT 2: DATA LINK LAYER & ERROR DETECTION MECHANICS
+- Framing: Delimits frame boundaries using byte stuffing or bit stuffing (inserting 0 after five consecutive 1s).
+- Error Detection via Cyclic Redundancy Check (CRC): Divides data bit sequence by a generator polynomial $G$ using modulo-2 binary arithmetic. The remainder $R$ is appended as the frame check sequence (FCS). Receiver verifies remainder upon dividing received frame by $G$ is zero.
+
+### Flow Control on Link Layer
+- Stop-and-Wait: Sender transmits one frame and waits for ACK before sending next. Severe channel underutilization on long delay-bandwidth links.
+- Go-Back-N (Sliding Window): Sender can transmit up to $N$ unacknowledged frames. Uses cumulative ACKs. If a frame is lost, receiver discards out-of-order frames, forcing sender to retransmit all unacknowledged frames from lost sequence number onward.
+- Selective Repeat: Receiver buffers out-of-order frames in receiver window and sends individual ACKs. Sender retransmits only the exact lost frames upon timer expiration. Requires window size $W \le 2^{k-1}$ for $k$-bit sequence numbers to prevent ambiguous frame wrapping.
+
+## UNIT 3: NETWORK LAYER, IP ADDRESSING & ROUTING ALGORITHMS
+IPv4 uses 32-bit addresses formatted as dotted decimal; IPv6 uses 128-bit hexadecimal addresses.
+
+### Subnetting & Classless Inter-Domain Routing (CIDR)
+CIDR replaces legacy Class A/B/C networks with prefix notation $a.b.c.d/n$, where $n$ is network prefix bits and $32 - n$ is host bits.
+Subnet Mask: Bitwise AND of IP address and Subnet Mask yields the Subnet Network ID.
+Example: $192.168.1.0/24$ provides $2^{32-24} = 256$ total addresses, with $254$ usable host addresses (all 0s is network ID, all 1s is local broadcast).
+
+### Dynamic Routing Protocols & Algorithms
+1. Link-State Routing (Dijkstra's Algorithm): Every router floods network with link-state advertisements (LSAs), building complete global network topology graph. Routers compute shortest path tree from source to all destinations. Used in OSPF (Open Shortest Path First). Complexity $O(|E| + |V|\log|V|)$.
+2. Distance-Vector Routing (Bellman-Ford Algorithm): Distributed asynchronous algorithm. Routers maintain distance vectors containing cost to all known destinations and periodically share tables only with direct immediate neighbors: $D_x(y) = \min_v \{ c(x,v) + D_v(y) \}$. Suffer from Count-to-Infinity Problem; mitigated via Split Horizon and Poisoned Reverse. Used in RIP.
+3. Border Gateway Protocol (BGP-4): Path-vector protocol powering the global Internet inter-domain routing between Autonomous Systems (AS). Enforces political and economic routing policies.
+
+## UNIT 4: TRANSPORT LAYER, TCP MECHANICS & CONGESTION CONTROL
+The Transport Layer multiplexes host communication using 16-bit Port numbers (Well-known ports 0-1023, Ephemeral ports 49152-65535).
+- UDP (User Datagram Protocol): Connectionless, lightweight, unreliable, no flow control or congestion control. Low latency header (8 bytes). Ideal for VoIP, DNS, and real-time gaming.
+- TCP (Transmission Control Protocol): Connection-oriented, byte-stream, reliable, full-duplex delivery with flow control and congestion control. Header size 20-60 bytes.
+
+### TCP Three-Way Handshake Connection Establishment
+1. SYN: Client sends segment with `SYN=1`, random Initial Sequence Number $ISN_C$, and options (MSS, Window Scale). State: SYN_SENT.
+2. SYN-ACK: Server allocates transmission buffers, responds with `SYN=1, ACK=1`, $AckNum = ISN_C + 1$, and its own $ISN_S$. State: SYN_RCVD.
+3. ACK: Client responds with `ACK=1`, $AckNum = ISN_S + 1$, and may include initial application payload. Connection transitions to ESTABLISHED on both peers.
+
+### TCP Four-Way Teardown (Graceful Close)
+1. Active closer sends segment with `FIN=1`. Transitions to FIN_WAIT_1.
+2. Passive receiver responds with `ACK=1`. Transitions to CLOSE_WAIT; client enters FIN_WAIT_2.
+3. Passive receiver finishes sending remaining data and transmits its own `FIN=1`. Transitions to LAST_ACK.
+4. Active closer sends `ACK=1` and enters TIME_WAIT state for $2 	imes MSL$ (Maximum Segment Lifetime, typically 60-120 seconds) to ensure delayed duplicate packets die off and final ACK was received.
+
+### Flow Control vs Congestion Control
+- Flow Control: Protects the receiving host buffer from being overwhelmed. Receiver advertises available buffer space in the `Receive Window (rwnd)` header field. Sender enforces $FlightBytes \le rwnd$.
+- Congestion Control: Protects intermediate network routers from buffer bloat and queue drop. Sender maintains `Congestion Window (cwnd)`. Effective transmission window is $\min(cwnd, rwnd)$.
+
+### Modern TCP Congestion Control Algorithms (AIMD & Reno)
+1. Slow Start: Initial $cwnd = 10 	imes MSS$. For every ACK received, $cwnd$ increases by 1 MSS (exponential growth per RTT: $1 	o 2 	o 4 	o 8 \dots$) until reaching Slow Start Threshold ($ssthresh$).
+2. Congestion Avoidance (Additive Increase): Once $cwnd \ge ssthresh$, $cwnd$ increases linearly by $1 	imes MSS$ per complete RTT window.
+3. Congestion Detection:
+   - Triple Duplicate ACKs: Fast Retransmit triggers immediately without waiting for retransmission timer. Fast Recovery sets $ssthresh = cwnd / 2$ and reduces $cwnd$ to $ssthresh + 3$ (Multiplicative Decrease).
+   - Retransmission Timeout (RTO): Drastic event indicating severe network queue collapse. $ssthresh$ cut to $cwnd / 2$, $cwnd$ reset to $1 	imes MSS$, restarting Slow Start.
+
+## UNIT 5: APPLICATION LAYER PROTOCOLS & SECURITY
+- Domain Name System (DNS): Hierarchical distributed database mapping hostnames to IP addresses. Root servers -> Top-Level Domain (TLD) servers -> Authoritative servers. Uses UDP port 53 for standard queries, TCP port 53 for zone transfers.
+- HTTP/1.1 vs HTTP/2 vs HTTP/3:
+  - HTTP/1.1: Persistent TCP connections, but suffers from Head-of-Line (HoL) blocking at application level.
+  - HTTP/2: Binary framing layer, multiplexed concurrent streams over single TCP connection, HPACK header compression. Suffer from TCP-level HoL blocking on packet drops.
+  - HTTP/3: Operates over QUIC (Quick UDP Internet Connections), eliminating TCP head-of-line blocking and integrating TLS 1.3 encryption directly into transport handshake.

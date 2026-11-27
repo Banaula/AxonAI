@@ -1,0 +1,57 @@
+# ==============================================================================
+# CS-305: SYSTEM DESIGN & DISTRIBUTED SYSTEMS - UNIVERSITY LECTURE NOTES
+# Reference: Designing Data-Intensive Applications (Martin Kleppmann)
+# ==============================================================================
+
+## Unit 1: Scaling Paradigms & Load Balancing
+Scalability is a system's ability to handle increasing workload by adding resources:
+- Vertical Scaling (Scale-Up): Adding more compute (CPU cores, RAM, SSD/NVMe) to a single machine.
+  Pros: Simple, zero network communication overhead between components.
+  Cons: Hard hardware limit ceiling, expensive, Single Point of Failure (SPOF).
+- Horizontal Scaling (Scale-Out): Adding more commodity machines to a pool.
+  Pros: Elastic, resilient to single-instance failures, virtually unlimited headroom.
+  Cons: Requires stateless application tier, distributed coordination, and network partition handling.
+
+Load Balancing:
+Distributes incoming traffic across redundant backend servers to prevent overload:
+- Algorithms: Round Robin, Weighted Round Robin, Least Connections (optimal for long-lived sessions), IP Hash.
+- Layer 4 (Transport Load Balancer): Routes based on TCP/UDP IP and Port (e.g. AWS NLB, HAProxy L4). Extremely fast.
+- Layer 7 (Application Load Balancer): Routes based on HTTP headers, URL paths, cookies (e.g. NGINX, AWS ALB, Envoy). Supports path-based microservices routing.
+
+## Unit 2: Consistent Hashing & Distributed Caching
+Traditional mod-N hashing (hash(key) % N) causes catastrophic cache invalidation when cluster size N changes, requiring ~100% of keys to be remapped.
+Consistent Hashing solves this:
+1. Maps both servers and data keys onto a virtual 360-degree hash ring (0 to 2^32 - 1).
+2. A key is assigned to the first server found moving clockwise on the ring.
+3. Virtual Nodes (Vnodes): Each physical server is assigned multiple positions on the ring (e.g. 100-200 vnodes), ensuring uniform load distribution and avoiding hot spots.
+4. When a node is added or removed, only K/N keys need relocation on average.
+
+Distributed Caching (Redis / Memcached):
+Reduces database read load and latency by caching hot data in RAM.
+Eviction Policies: LRU (Least Recently Used), LFU (Least Frequently Used), FIFO.
+Cache Invalidation Patterns: Cache-Aside (Lazy Loading), Write-Through, Write-Behind (Write-Back).
+Mitigating Cache Stampede / Thundering Herd: Mutex locking on cache miss or probabilistic early expiration (XFetch).
+
+## Unit 3: Database Sharding & Replication Strategies
+- Database Replication:
+  - Single-Leader (Master-Slave): All writes go to leader; leader streams write-ahead log to read replicas. Reads scale horizontally.
+  - Multi-Leader: Useful for multi-datacenter setups. Requires conflict resolution strategies (Last-Write-Wins, CRDTs).
+  - Leaderless (Dynamo-style, Cassandra): Read and write quorums: R + W > N ensures strong consistency.
+- Database Sharding (Horizontal Partitioning):
+  Splits massive database tables across multiple physical database instances.
+  Partitioning Strategies: Range-based partitioning, Hash-based partitioning, Directory-based partitioning.
+  Challenges: Cross-shard joins, distributed transactions (2-Phase Commit), rebalancing data shards.
+
+## Unit 4: CAP Theorem, PACELC & Distributed Consensus
+CAP Theorem (Eric Brewer):
+In a distributed asynchronous network, you can guarantee at most two of three properties simultaneously:
+1. Consistency (Linearizability): Every read receives the most recent write or an error.
+2. Availability: Every non-failing node returns a non-error response, without guarantee of latest data.
+3. Partition Tolerance: System continues to operate despite arbitrary network dropped messages or network partitions.
+Since physical network partitions are unavoidable, real systems choose between CP (Consistency over Availability, e.g. HBase, Zookeeper, Raft) or AP (Availability over Consistency, e.g. Cassandra, DynamoDB, DNS).
+
+PACELC Theorem:
+Extends CAP by considering normal execution without partitions:
+If Partition (P) -> choose between Availability (A) and Consistency (C);
+Else (E) -> choose between Latency (L) and Consistency (C).
+Example: MongoDB is PC/EC (prefers consistency in both cases); DynamoDB is PA/EL (prefers availability and low latency).

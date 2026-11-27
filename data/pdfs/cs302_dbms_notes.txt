@@ -1,0 +1,58 @@
+# ==============================================================================
+# CS-302: DATABASE MANAGEMENT SYSTEMS - UNIVERSITY LECTURE NOTES
+# Reference: Database System Concepts (Silberschatz, Korth, Sudarshan 7th Ed)
+# ==============================================================================
+
+## Unit 1: Relational Data Model & ER Architecture
+A Database Management System (DBMS) is software designed to store, retrieve, and manage structured data efficiently with transactional guarantees.
+- Entity-Relationship (ER) Model: Entities with attributes connected by relationships (1:1, 1:N, M:N).
+- Super Key: Set of attributes that uniquely identifies a row in a relation.
+- Candidate Key: Minimal super key with no redundant attributes.
+- Primary Key: Candidate key chosen to enforce entity integrity (cannot be NULL).
+- Foreign Key: Attribute referencing primary key of another table to enforce referential integrity.
+
+## Unit 2: Relational Algebra & Query Optimization
+Fundamental Operators:
+- Selection (σ): Horizontal filtering of tuples satisfying predicate.
+- Projection (π): Vertical extraction of specified columns.
+- Cartesian Product (✕): Cross product combining all pairs of tuples.
+- Union (∪), Set Difference (-), and Natural Join (⨝).
+
+Query Optimization:
+Query parsers translate declarative SQL into relational algebra parse trees. Optimizers apply heuristic transformations:
+1. Push Selection (σ) down the tree: Filter tuples as early as possible before joins to minimize intermediate table size.
+2. Push Projection (π) down: Discard unneeded columns early to reduce RAM and cache footprint.
+3. Choose optimal join order using cost-based statistics (System-R dynamic programming or genetic algorithms).
+
+## Unit 3: Normalization & Functional Dependencies
+Normalization eliminates insertion, deletion, and update anomalies through schema decomposition.
+- Functional Dependency (X -> Y): Values of attribute set X uniquely determine attribute set Y.
+- 1NF (First Normal Form): All attribute values must be atomic (no multivalued arrays or nested tables).
+- 2NF (Second Normal Form): In 1NF and no Partial Dependency (no non-prime attribute depends on a proper subset of any candidate key).
+- 3NF (Third Normal Form): In 2NF and no Transitive Dependency (for every non-trivial X -> Y, either X is a superkey or Y is a prime attribute).
+- BCNF (Boyce-Codd Normal Form): For every non-trivial X -> Y, X must strictly be a superkey.
+Decompositions must satisfy two properties: Lossless Join (natural join reproduces exact relation) and Dependency Preservation.
+
+## Unit 4: Indexing Internals (B-Trees and B+ Trees)
+An index speeds up record retrieval at the expense of additional writes and storage.
+- B-Tree: Self-balancing search tree where keys and data records are stored in both internal and leaf nodes.
+- B+ Tree (Industry Standard in PostgreSQL, MySQL InnoDB):
+  1. Internal nodes store only search keys and child pointers (higher fanout, shallow tree depth, usually 3-4 levels for billions of records).
+  2. All actual data pointers or rows reside strictly in Leaf Nodes.
+  3. All leaf nodes are linked sequentially in a doubly-linked list, providing O(log N) point lookups and extremely fast O(K) sequential range scans.
+
+## Unit 5: Transactions, Concurrency Control & Recovery (ACID)
+ACID Guarantees:
+- Atomicity: All operations in a transaction succeed, or all are rolled back.
+- Consistency: Database transitions from one valid state satisfying all invariants to another.
+- Isolation: Concurrent transactions execute without mutual interference.
+- Durability: Once committed, updates persist even across sudden power failure or OS crash.
+
+Concurrency Control:
+- Two-Phase Locking (2PL):
+  1. Growing Phase: Locks acquired, no locks released.
+  2. Shrinking Phase: Locks released, no new locks acquired.
+  Strict 2PL holds exclusive locks until transaction commit/abort, guaranteeing serializability and avoiding cascading aborts.
+- Write-Ahead Logging (WAL) & ARIES Recovery:
+  Logs changes to non-volatile disk before modifying dirty pages in buffer pool memory.
+  Recovery executes three phases: Analysis, Redo (repeats history to reconstruct state), and Undo (rolls back uncommitted transactions).

@@ -1,0 +1,99 @@
+# CS-302: DATABASE MANAGEMENT SYSTEMS - ADVANCED THEORY & ENGINE INTERNALS
+Reference: Database System Concepts (Silberschatz, Korth, Sudarshan, 7th Ed)
+
+## UNIT 1: RELATIONAL DATA MODEL & FORMAL RELATIONAL ALGEBRA
+The Relational Model represents data as relations (tables), where each row is a tuple and each column is an attribute over a defined domain.
+A Relation Schema $R(A_1, A_2, \dots, A_n)$ defines relation structure.
+
+### Fundamental Relational Algebra Operations
+1. Selection ($\sigma_{predicate}(R)$): Filters tuples satisfying propositional logic predicate.
+2. Projection ($\pi_{A_1, \dots, A_k}(R)$): Retains specified attribute columns and eliminates duplicate tuples.
+3. Cartesian Product ($R 	imes S$): Combines every tuple in $R$ with every tuple in $S$.
+4. Set Union ($R \cup S$), Set Difference ($R - S$), Set Intersection ($R \cap S$): Require union compatibility (same arity and compatible domains).
+5. Natural Join ($R owtie S$): Performs Cartesian product, enforces equality on common attribute names, and projects away duplicate columns.
+6. Theta Join ($R owtie_{	heta} S$): Conditional Cartesian product where condition $	heta$ is satisfied.
+
+### Integrity Constraints
+- Entity Integrity: Primary key attributes cannot contain NULL values.
+- Referential Integrity: Foreign key value in child relation must match an existing primary key in parent relation or be completely NULL.
+
+## UNIT 2: RELATIONAL DATABASE DESIGN & NORMALIZATION THEORY
+Normalization decomposes relations to eliminate update anomalies, insertion anomalies, and deletion anomalies while maintaining lossless-join and dependency preservation.
+
+### Functional Dependencies & Armstrong's Axioms
+A functional dependency $lpha 	o eta$ holds on $R$ if whenever two tuples agree on $lpha$, they must agree on $eta$.
+Armstrong's Axioms (Sound and Complete):
+1. Reflexivity: If $eta \subseteq lpha$, then $lpha 	o eta$.
+2. Augmentation: If $lpha 	o eta$, then $\gammalpha 	o \gammaeta$.
+3. Transitivity: If $lpha 	o eta$ and $eta 	o \gamma$, then $lpha 	o \gamma$.
+Derived Rules: Union, Decomposition, Pseudotransitivity.
+Attribute Closure $lpha^+$: Set of all attributes functionally determined by $lpha$ under closure $F^+$.
+
+### Normal Forms Hierarchy
+1. First Normal Form (1NF): All attribute domains contain only atomic, indivisible values (no multi-valued sets or composite nested records).
+2. Second Normal Form (2NF): Relation is in 1NF and no non-prime attribute is partially dependent on any candidate key (every non-prime attribute is fully functionally dependent on whole candidate key).
+3. Third Normal Form (3NF): Relation is in 2NF and for every non-trivial functional dependency $lpha 	o eta$:
+   - $lpha$ is a superkey of $R$, OR
+   - Each attribute in $eta - lpha$ is a prime attribute (part of some candidate key).
+   Eliminates transitive dependencies. Always guarantees lossless-join and dependency preservation.
+4. Boyce-Codd Normal Form (BCNF): For every non-trivial functional dependency $lpha 	o eta$, $lpha$ MUST be a superkey of $R$.
+   Strictly stronger than 3NF. Eliminates all redundancy based on functional dependencies, but cannot always preserve all functional dependencies upon decomposition.
+
+## UNIT 3: STORAGE ENGINE, B+ TREES & INDEXING MECHANICS
+Database engines organize tables into 4 KB or 8 KB disk blocks (pages) containing slotted page architecture (header with tuple offsets, data growing backward from page bottom).
+
+### B+ Tree Index Architecture
+A B+ Tree is a self-balancing, multi-way search tree of order $M$:
+- All data records or record pointers reside exclusively in Leaf Nodes.
+- Internal Nodes store search keys and child page pointers strictly to guide navigation.
+- Leaf nodes are linked sequentially via bidirectional sibling pointers (doubly linked list), enabling $O(\log_M N)$ point queries and blazingly fast $O(K)$ sequential range scans.
+- Balanced Height: Every leaf node resides at the exact same depth.
+- Node Fill Factor: Each internal node has at least $\lceil M / 2 ceil$ child pointers and at most $M$ pointers.
+
+### Clustered vs Non-Clustered Indexes
+- Clustered Index (Primary Index): Determines the physical disk sorting order of the table rows. A table can have at most one clustered index. Leaves contain actual data row bytes.
+- Non-Clustered Index (Secondary Index): Independent B+ Tree structure whose leaf nodes contain index keys and row pointers (RID or primary key values) pointing back to the clustered base table.
+
+### Hash Indexing
+Hash tables offer $O(1)$ point lookups using bucket directories, but are completely incapable of range queries (`WHERE age BETWEEN 20 AND 30`).
+
+## UNIT 4: TRANSACTION PROCESSING & ACID PROPERTIES
+A Transaction is a logical unit of database work executed as a series of read and write operations.
+The ACID Guarantees:
+1. Atomicity: All operations in transaction succeed, or none occur (all or nothing rollback).
+2. Consistency: Execution preserves all declared database integrity constraints and business invariants.
+3. Isolation: Concurrent execution produces the exact same state as if transactions executed serially without interference.
+4. Durability: Once a transaction commits, its modifications are permanently recorded on non-volatile storage, surviving power failures and OS crashes.
+
+### Transaction Isolation Levels (ANSI SQL Standard)
+1. Read Uncommitted: Permits Dirty Reads (reading uncommitted changes from concurrent transactions).
+2. Read Committed: Guarantees reading only committed data. Prevents dirty reads; allows Non-Repeatable Reads.
+3. Repeatable Read: Guarantees re-reading a row yields the same values. Prevents non-repeatable reads; allows Phantom Reads (new rows inserted by concurrent transactions).
+4. Serializable: Absolute isolation. Prevents dirty reads, non-repeatable reads, and phantom reads through 2PL or serializable snapshot isolation.
+
+### Serializability & Precedence Graphs
+A concurrent schedule $S$ is Conflict Serializable if it is conflict equivalent to some serial schedule.
+Two operations conflict if they belong to different transactions, access the same data item, and at least one is a Write.
+Precedence Graph (Serialization Graph): Directed graph where nodes are transactions. A directed edge $T_i 	o T_j$ exists if $T_i$ executes an operation that conflicts with a subsequent operation in $T_j$.
+Theorem: A schedule $S$ is conflict serializable IF AND ONLY IF its precedence graph contains NO directed cycles.
+
+## UNIT 5: CONCURRENCY CONTROL & CRASH RECOVERY
+### Two-Phase Locking (2PL)
+Enforces conflict serializability through lock acquisition and release phases:
+1. Growing Phase: Transaction acquires locks (Shared 'S' or Exclusive 'X'). No locks may be released.
+2. Shrinking Phase: Transaction releases locks. No new locks may be acquired.
+- Strict 2PL: Transaction holds all Exclusive locks until commit/abort time, preventing cascading aborts.
+- Rigorous 2PL: Transaction holds ALL Shared and Exclusive locks until commit/abort time.
+
+### Deadlock Resolution in DBMS
+- Deadlock Detection: Wait-For Graph (WFG). Cycle indicates deadlock; database engine selects and aborts a victim transaction.
+- Deadlock Prevention: Timestamps based on transaction start time:
+  - Wait-Die (Non-preemptive): Older transaction waits for younger; younger transaction requesting resource from older transaction immediately aborts and dies.
+  - Wound-Wait (Preemptive): Older transaction immediately wounds (preempts and aborts) younger transaction; younger transaction waits for older.
+
+### Write-Ahead Logging (WAL) & ARIES Recovery
+WAL Invariant: Log records describing a page change MUST be flushed to non-volatile disk before the modified data page itself is written to disk.
+ARIES Recovery Phases after Crash:
+1. Analysis Phase: Scans log forward from last checkpoint to identify active transactions (loser set) and dirty pages in buffer pool.
+2. Redo Phase: Replays all logged changes forward from the oldest unwritten page LSN to restore the exact state prior to crash ("repeat history").
+3. Undo Phase: Scans backward from crash point, rolling back all operations of uncommitted transactions in the loser set, writing compensation log records (CLRs).

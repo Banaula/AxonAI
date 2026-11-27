@@ -1,0 +1,46 @@
+# ==============================================================================
+# CS-304: DATA STRUCTURES & ALGORITHMS - UNIVERSITY LECTURE NOTES
+# Reference: Introduction to Algorithms (CLRS 3rd / 4th Ed)
+# ==============================================================================
+
+## Unit 1: Asymptotic Analysis & Recurrence Relations
+Asymptotic notations characterize algorithm scalability independent of hardware, language, or compiler:
+- Big-O (O): Asymptotic upper bound. f(n) <= c * g(n) for all n >= n0. Worst-case running time ceiling.
+- Big-Omega (Ω): Asymptotic lower bound. f(n) >= c * g(n) for all n >= n0. Best-case running time floor.
+- Big-Theta (Θ): Asymptotically tight bound. c1 * g(n) <= f(n) <= c2 * g(n) for all n >= n0.
+
+Master Theorem for Divide & Conquer:
+For recurrence T(n) = a * T(n/b) + f(n) with a >= 1, b > 1:
+Let c_crit = log_b(a):
+- Case 1: If f(n) = O(n^(c_crit - ε)) for some ε > 0, then T(n) = Θ(n^c_crit).
+- Case 2: If f(n) = Θ(n^c_crit * log^k(n)) for k >= 0, then T(n) = Θ(n^c_crit * log^(k+1)(n)).
+  Example: Merge Sort: T(n) = 2T(n/2) + O(n) -> a=2, b=2 -> c_crit = log_2(2) = 1. f(n) = Θ(n^1 * log^0(n)) -> T(n) = Θ(n log n).
+  Example: Binary Search: T(n) = T(n/2) + O(1) -> a=1, b=2 -> c_crit = 0 -> T(n) = Θ(log n).
+- Case 3: If f(n) = Ω(n^(c_crit + ε)) and regularity condition holds (a*f(n/b) <= c*f(n) for c < 1), then T(n) = Θ(f(n)).
+
+## Unit 2: Self-Balancing Trees (AVL Trees and Red-Black Trees)
+Unbalanced Binary Search Trees (BST) can degrade to linked lists with worst-case O(N) operations.
+Self-balancing trees guarantee O(log N) operations:
+- AVL Trees: Strictly height-balanced. For every node, Balance Factor = height(Left) - height(Right) must be in {-1, 0, +1}.
+  Rebalanced via 4 rotation types: Left-Left (Right Rotation), Right-Right (Left Rotation), Left-Right (Left-then-Right), Right-Left (Right-then-Left). Faster for search-heavy workloads.
+- Red-Black Trees: Relaxed balanced binary search tree with properties:
+  1. Every node is either Red or Black.
+  2. The root node is Black.
+  3. No two consecutive Red nodes (Red node cannot have Red children).
+  4. Every simple path from a node to descendant NULL leaves has the same number of Black nodes (Black-Height).
+  Rebalanced via rotations and node recoloring in at most 3 rotations on insertion/deletion. Used in Java TreeMap, C++ std::map, and Linux CFS process scheduler.
+
+## Unit 3: Graph Algorithms & Topological Sorting
+Graph Representations: Adjacency Matrix (O(V^2) space, O(1) edge check) vs Adjacency List (O(V + E) space, optimal for sparse graphs).
+- Breadth-First Search (BFS): Uses a FIFO Queue to traverse level-by-level. Computes shortest path on unweighted graphs in O(V + E) time.
+- Depth-First Search (DFS): Uses recursion or a LIFO Stack to explore branches to maximum depth. Time complexity O(V + E).
+- Topological Sorting (for Directed Acyclic Graphs - DAG):
+  Linear ordering of vertices where for every directed edge u -> v, vertex u comes before v.
+  Kahn's Algorithm (BFS-based): Computes in-degree for all vertices. Enqueues 0 in-degree nodes. Iteratively removes nodes and decrements neighbors' in-degrees. If sorted nodes < V, graph contains a cycle.
+
+## Unit 4: Dynamic Programming & Greedy Paradigms
+- Dynamic Programming (DP) applies when a problem exhibits Overlapping Subproblems and Optimal Substructure.
+  Approaches:
+  1. Top-Down Memoization: Recursive traversal caching subproblem outputs in a hash table or array.
+  2. Bottom-Up Tabulation: Iterative table construction solving base cases first, avoiding call stack overhead.
+  Classic Problems: 0/1 Knapsack (O(N * W)), Longest Common Subsequence (O(N * M)), Matrix Chain Multiplication (O(N^3)).

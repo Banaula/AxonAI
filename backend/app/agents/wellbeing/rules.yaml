@@ -1,0 +1,47 @@
+# AxonAI Wellbeing & Pedagogical Rule Engine Configuration
+# Strictly Rule-Based (No ML / No Sentiment Analysis)
+
+rules:
+  topic_struggle:
+    id: "TOPIC_STRUGGLE_DETECTED"
+    name: "Topic Struggle & Remediation"
+    max_failed_attempts: 3
+    max_mistakes: 3
+    mastery_threshold: 0.70
+    severity: "HIGH"
+    action: "SWITCH_RESOURCE_TYPE"
+    supportive_message: "You've tackled several challenging questions on this topic. Let's switch to an intuitive visual breakdown or ask the Socratic Coach to rebuild momentum."
+
+  subject_pace:
+    id: "LOW_SUBJECT_ACCURACY"
+    name: "Adaptive Pacing & Workload Adjustment"
+    accuracy_threshold: 0.50 # Subject accuracy < 50%
+    min_topics_evaluated: 2
+    severity: "MEDIUM"
+    action: "REDUCE_DAILY_LOAD"
+    supportive_message: "Your current subject accuracy indicates foundational prerequisites need reinforcing. We have adjusted your daily load to prevent fatigue and added prerequisite review modules."
+
+  question_hint:
+    id: "QUESTION_HINT_ELIGIBLE"
+    name: "Targeted Socratic Question Hint"
+    attempts_threshold: 2 # Trigger early hints (>= 2 attempts or > 5 attempts for deep hints)
+    deep_hint_threshold: 5
+    severity: "LOW"
+    action: "OFFER_HINT"
+    supportive_message: "You've attempted this question multiple times. Here's a Socratic hint to help guide your reasoning without giving away the final answer."
+
+  session_fatigue:
+    id: "SESSION_FATIGUE_DETECTED"
+    name: "Fatigue & Cognitive Rest"
+    consecutive_errors_threshold: 4
+    severity: "LOW"
+    action: "RECOMMEND_BREAK"
+    supportive_message: "Taking short breaks is proven to consolidate neural memory. Step away for 5-10 minutes, grab some water, and come back fresh!"
+
+  inactivity_resume:
+    id: "LONG_INACTIVITY_DETECTED"
+    name: "Inactivity Recovery & Position Restore"
+    inactivity_days_threshold: 3
+    severity: "INFO"
+    action: "RESUME_PROMPT"
+    supportive_message: "Welcome back! Your learning state was automatically preserved. Pick up right where you left off."

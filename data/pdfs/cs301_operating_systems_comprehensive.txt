@@ -1,0 +1,106 @@
+# CS-301: OPERATING SYSTEMS - UNIVERSITY LECTURE & SYSTEMS MECHANICS
+Reference: Operating System Concepts (Silberschatz, Galvin & Gagne, 10th Ed)
+
+## UNIT 1: SYSTEM ARCHITECTURE, DUAL-MODE HARDWARE, AND SYSTEM CALLS
+The Operating System operates as a resource allocator and hardware abstraction layer.
+Modern microprocessors enforce dual-mode operation via CPU control bits:
+1. User Mode (Ring 3, Mode Bit = 1): Execution of user applications. Direct execution of privileged instructions (e.g., modifying control registers CR0/CR3, direct physical memory addressing, disabling hardware interrupts) causes an immediate general protection fault (GPF).
+2. Kernel Mode / Supervisor Mode (Ring 0, Mode Bit = 0): Unrestricted execution environment reserved exclusively for the OS kernel core, device drivers, and core interrupt handlers.
+
+### System Call Mechanics & Software Traps
+When a user space thread executes an I/O request (such as read() or fork()):
+1. The user application populates CPU registers with the syscall index number (e.g., RAX on x86-64) and arguments (RDI, RSI, RDX).
+2. The user code executes a software interrupt or specialized trap instruction: `syscall` / `sysenter` (or legacy `int 0x80`).
+3. Hardware transitions the CPU Mode Bit from 1 to 0 (Kernel Mode), switches the stack pointer from User Stack (RSP) to Kernel Interrupt Stack, and jumps to the Interrupt Descriptor Table (IDT) handler registered at boot time.
+4. The OS syscall dispatcher validates pointers and permissions, executes the requested driver service, and places the return code into RAX.
+5. The kernel executes `sysret` / `sysexit`, flipping the CPU Mode Bit back to 1 and restoring the user-space Instruction Pointer (RIP).
+
+## UNIT 2: PROCESS LIFECYCLE, CONTEXT SWITCHING & CPU SCHEDULING
+A Process is a program in active execution consisting of:
+- Virtual address space layout: Text segment (code), Data segment (initialized globals), BSS (uninitialized globals), Heap (dynamic runtime allocations via brk/sbrk/mmap growing upward), and Stack (local frames, return addresses growing downward).
+- Process Control Block (PCB / Linux `task_struct`): Contains PID, Process State, Program Counter, CPU registers state, priority score, MMU page table root pointer (CR3), and file descriptor table array.
+
+### Process States & Transitions
+1. New: Process is being instantiated.
+2. Ready: Resides in the scheduler ready queue awaiting CPU allocation.
+3. Running: CPU instructions are currently being dispatched.
+4. Waiting / Blocked: Relinquished CPU awaiting I/O or semaphore event.
+5. Terminated: Execution finished; remains a Zombie until parent consumes exit status via waitpid().
+
+### Context Switching Overhead
+A Context Switch involves saving the current CPU registers into the outgoing process PCB, flushing or switching the MMU Page Directory Base Register (CR3), invalidating non-global TLB entries, and reloading the incoming process registers. This takes 1-5 microseconds of direct CPU latency plus indirect cache-miss penalties.
+
+### CPU Scheduling Algorithms
+1. First-Come, First-Served (FCFS): Non-preemptive FIFO queue. Suffer from Convoy Effect (short tasks trapped behind massive CPU-bound tasks).
+2. Shortest Job First (SJF / SRTF): Provably optimal minimum average waiting time. Impossible to know future burst lengths precisely; estimated via Exponential Moving Average: $	au_{n+1} = lpha t_n + (1 - lpha)	au_n$. Preemptive variant is Shortest Remaining Time First.
+3. Round Robin (RR): Preemptive scheduling with a defined Time Quantum (typically 10-100 ms). If quantum is infinite, degrades to FCFS. If quantum is infinitesimal, context switch overhead dominates throughput.
+4. Multi-Level Feedback Queue (MLFQ): Multiple priority queues with differing time quanta. CPU-bound jobs drop to lower priority queues with longer quanta; I/O-bound interactive jobs remain at top priority queues.
+
+## UNIT 3: CONCURRENCY, SYNCHRONIZATION & DEADLOCKS
+Race conditions occur when multiple concurrent threads read and write shared memory locations with outcome dependent on arbitrary execution interleaving.
+
+### Critical Section Problem Criteria
+1. Mutual Exclusion: If thread T1 is executing in its critical section, no other thread may enter.
+2. Progress: If no thread is in the critical section and some wish to enter, only those not in their remainder section participate in the decision, and selection cannot be postponed indefinitely.
+3. Bounded Waiting: A bound must exist on the number of times other threads can enter after a thread has requested entry, preventing starvation.
+
+### Hardware Synchronization Primitives
+Atomic Instructions: `TestAndSet(&lock)` and `CompareAndSwap(&val, expected, new_val)` execute atomically on the memory bus using the hardware `LOCK` prefix, eliminating software race windows.
+
+### Semaphores and Mutexes
+- Counting Semaphore: Integer value `S` with atomic operations `wait()` (P) which decrements and blocks if $S \le 0$, and `signal()` (V) which increments and unblocks waiting threads.
+- Binary Semaphore (Mutex): Integer value 0 or 1. Strict mutual exclusion.
+
+### Deadlock Analysis & Banker's Algorithm
+Four simultaneous Coffman conditions are required for deadlock:
+1. Mutual Exclusion (non-shareable resource).
+2. Hold and Wait (holding allocated resources while requesting additional ones).
+3. No Preemption (resources cannot be forcibly reclaimed).
+4. Circular Wait (closed loop chain of processes waiting for resources).
+
+Banker's Algorithm maintains safety state checking:
+For process $i$, with Need matrix $Need[i][j] = Max[i][j] - Allocation[i][j]$.
+A state is Safe if there exists a safe sequence $<P_1, P_2, \dots, P_n>$ such that for each $P_i$, the resources $Need_i \le Available + \sum_{k=1}^{i-1} Allocation_k$.
+
+## UNIT 4: MEMORY MANAGEMENT, PAGING, AND VIRTUAL MEMORY
+Virtual Memory decouples the logical address space seen by user programs from physical RAM addresses, allowing processes larger than physical RAM to execute and providing per-process memory isolation.
+
+### Paging Architecture & Multi-Level Page Tables
+- Virtual Address format: Page Number ($p$) and Page Offset ($d$).
+- For 4 KB pages ($2^{12}$ bytes), the lowest 12 bits represent the page offset $d$.
+- Page Table Entry (PTE): Maps Virtual Page Number (VPN) to Physical Frame Number (PFN). Contains flags: Present/Valid bit, Read/Write bit, User/Supervisor bit, Accessed bit, and Dirty bit.
+- Multi-Level Paging: On 64-bit x86-64 (4-level paging: PML4 -> PDP -> PD -> PT -> Physical Frame), avoids allocating millions of unused intermediate page tables by keeping page directory trees sparse.
+
+### Translation Lookaside Buffer (TLB) & Effective Memory Access Time (EMAT)
+The TLB is high-speed associative hardware cache (CAM) on the CPU die storing recent VPN -> PFN translations:
+- TLB Hit: Translation resolved in 0.5 to 1 CPU clock cycle.
+- TLB Miss: Hardware page table walker traverses DRAM page tables (multiple memory accesses), inserts entry into TLB, evicting an older entry.
+- EMAT Calculation: $EMAT = HitRate 	imes (t_{TLB} + t_{RAM}) + (1 - HitRate) 	imes (t_{TLB} + (Levels + 1) 	imes t_{RAM})$.
+
+### Demand Paging & Page Fault Handling
+Demand paging loads pages into RAM only when referenced:
+1. CPU references virtual memory address whose PTE Valid Bit is 0.
+2. Hardware generates Page Fault Exception (Vector 14). CPU saves state and traps to OS kernel.
+3. OS inspects virtual memory area (VMA). If invalid access, delivers SIGSEGV. If valid, locates page on swap disk.
+4. OS finds free physical frame in RAM (or executes page replacement algorithm if RAM is full).
+5. Issues asynchronous disk I/O to read page into chosen frame. Process is placed into Waiting state.
+6. Upon disk completion interrupt, OS updates PTE with frame number, sets Valid Bit = 1, and marks Dirty = 0.
+7. OS reschedules process, restarting the exact trapped instruction.
+
+### Page Replacement Algorithms
+- FIFO: First-in, First-out. Suffer from Belady's Anomaly (allocating more physical page frames can paradoxically increase the page fault count).
+- Optimal (OPT / MIN): Evict page that will not be referenced for the longest future duration. Provably minimal faults; used as theoretical benchmark.
+- Least Recently Used (LRU): Approximates Optimal by evicting page unreferenced for the longest past duration. Stack algorithm immune to Belady's Anomaly.
+- Clock Algorithm (Second Chance): Uses single reference bit per page. Circular pointer scans frames: if bit is 1, clears to 0 and advances; if bit is 0, chooses frame for eviction.
+
+## UNIT 5: FILE SYSTEMS, INODES & STORAGE
+The Virtual File System (VFS) abstracts diverse file systems (ext4, NTFS, XFS) through uniform POSIX syscalls: open, read, write, close.
+
+### Unix Inode Architecture
+An Inode (Index Node) stores all metadata for a file except its name and directory entry:
+- File owner UID, Group GID, Mode permissions (rwxrwxrwx).
+- File size in bytes, timestamps (atime, mtime, ctime), link count.
+- Direct block pointers (e.g., 12 direct pointers pointing directly to disk data blocks).
+- Single indirect pointer (points to block of pointers), Double indirect pointer, and Triple indirect pointer, allowing files to scale into terabytes with fast small-file lookups.
+- Hard Links: Multiple directory entries pointing to the same Inode number.
+- Soft Links (Symlinks): Independent file whose data block stores the pathname string of target.

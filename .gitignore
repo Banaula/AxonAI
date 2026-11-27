@@ -1,0 +1,33 @@
+# Environment & Secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# Vercel
+.vercel
+
+# Python
+backend/venv/
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# User uploaded runtime files
+data/uploaded_docs/*
+!data/uploaded_docs/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log

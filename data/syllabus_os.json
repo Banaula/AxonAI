@@ -1,0 +1,106 @@
+{
+  "subject": "Operating Systems",
+  "description": "Foundational curriculum covering operating system principles, process execution, concurrency control, resource management, and memory architectures.",
+  "units": [
+    {
+      "unit": "Unit 1: Introduction to Operating Systems",
+      "topics": [
+        {
+          "name": "Operating System Functions, Types and Architecture",
+          "order_index": 1,
+          "prerequisite_topic_name": null
+        },
+        {
+          "name": "Dual Mode Operation and Kernel vs User Space",
+          "order_index": 2,
+          "prerequisite_topic_name": "Operating System Functions, Types and Architecture"
+        },
+        {
+          "name": "System Calls and OS Operations",
+          "order_index": 3,
+          "prerequisite_topic_name": "Dual Mode Operation and Kernel vs User Space"
+        }
+      ]
+    },
+    {
+      "unit": "Unit 2: Process Management",
+      "topics": [
+        {
+          "name": "Process Concept, States and Process Control Block (PCB)",
+          "order_index": 4,
+          "prerequisite_topic_name": "System Calls and OS Operations"
+        },
+        {
+          "name": "Process Scheduling and Schedulers (Long, Short, Medium term)",
+          "order_index": 5,
+          "prerequisite_topic_name": "Process Concept, States and Process Control Block (PCB)"
+        },
+        {
+          "name": "Inter-Process Communication (IPC) Mechanisms",
+          "order_index": 6,
+          "prerequisite_topic_name": "Process Concept, States and Process Control Block (PCB)"
+        }
+      ]
+    },
+    {
+      "unit": "Unit 3: CPU Scheduling",
+      "topics": [
+        {
+          "name": "CPU Scheduling Concepts and Criteria",
+          "order_index": 7,
+          "prerequisite_topic_name": "Process Scheduling and Schedulers (Long, Short, Medium term)"
+        },
+        {
+          "name": "Non-Preemptive Scheduling (FCFS, SJF)",
+          "order_index": 8,
+          "prerequisite_topic_name": "CPU Scheduling Concepts and Criteria"
+        },
+        {
+          "name": "Preemptive Scheduling (Round Robin, Priority, Multilevel Queue)",
+          "order_index": 9,
+          "prerequisite_topic_name": "CPU Scheduling Concepts and Criteria"
+        }
+      ]
+    },
+    {
+      "unit": "Unit 4: Process Synchronization",
+      "topics": [
+        {
+          "name": "Critical Section Problem and Race Conditions",
+          "order_index": 10,
+          "prerequisite_topic_name": "Inter-Process Communication (IPC) Mechanisms"
+        },
+        {
+          "name": "Peterson's Solution and Hardware Synchronization",
+          "order_index": 11,
+          "prerequisite_topic_name": "Critical Section Problem and Race Conditions"
+        },
+        {
+          "name": "Semaphores and Classic Synchronization Problems",
+          "order_index": 12,
+          "prerequisite_topic_name": "Peterson's Solution and Hardware Synchronization"
+        }
+      ]
+    },
+    {
+      "unit": "Unit 5: Deadlocks & Memory Management",
+      "topics": [
+        {
+          "name": "Deadlock Characterization and Handling (Prevention, Avoidance - Banker's Algorithm)",
+          "order_index": 13,
+          "prerequisite_topic_name": "Semaphores and Classic Synchronization Problems"
+        },
+        {
+          "name": "Memory Management: Contiguous Allocation and Paging",
+          "order_index": 14,
+          "prerequisite_topic_name": "Dual Mode Operation and Kernel vs User Space"
+        },
+        {
+          "name": "Virtual Memory and Demand Paging",
+          "order_index": 15,
+          "prerequisite_topic_name": "Memory Management: Contiguous Allocation and Paging"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+# CS-305: SYSTEM DESIGN & DISTRIBUTED SYSTEMS - HIGH-SCALE ARCHITECTURE
+Reference: Designing Data-Intensive Applications (Martin Kleppmann)
+
+## UNIT 1: SCALABILITY, PERFORMANCE METRICS & RELIABILITY
+High-scale software systems are evaluated on three primary dimensions:
+1. Reliability: Continuing to work correctly even in the face of hardware faults, software bugs, or human error.
+2. Scalability: The system's ability to maintain performance as load (requests per second, data volume) increases.
+3. Maintainability: Enabling engineering teams to easily operate, comprehend, and adapt system components over time.
+
+### Latency vs Throughput
+- Throughput: Number of operations or requests completed per second (RPS / QPS).
+- Latency: Time taken for a single request to be processed and returned.
+- Percentile Metrics (p50, p95, p99, p99.9): High-percentile latency ("tail latency") represents the slowest experiences which disproportionately impact high-value user sessions.
+
+### Vertical vs Horizontal Scaling
+- Vertical Scaling (Scale Up): Adding more CPU cores, RAM, and NVMe SSDs to a single physical machine. Hard physical limits, high costs, and single point of failure (SPOF).
+- Horizontal Scaling (Scale Out): Distributing computational workloads and data across dozens or thousands of commodity server nodes behind load balancers. Requires distributed coordination.
+
+## UNIT 2: LOAD BALANCING & CONSISTENT HASHING MECHANICS
+Load balancers distribute incoming network traffic across upstream server clusters to prevent hotspots and provide high availability.
+
+### Load Balancing Algorithms
+1. Round Robin / Weighted Round Robin: Sequentially distributes requests across nodes based on assigned capacity weights.
+2. Least Connections / Least Response Time: Directs new connections to the server currently processing the fewest active connections or with lowest latency.
+3. IP Hash: Hashes client source IP to deterministically bind a client session to the same upstream server.
+
+### Consistent Hashing & Ring Topology
+Traditional modular hashing $node = hash(key) \pmod N$ fails when adding or removing nodes, causing nearly $100\%$ of keys to remap and evicting caches worldwide.
+Consistent Hashing maps both servers and cache keys to the same circular 32-bit or 64-bit integer hash ring ($0 \dots 2^{32}-1$):
+- Each key is assigned to the first server node encountered moving clockwise around the ring.
+- When a node is added or removed, only $K/N$ keys need to be remapped on average.
+- Virtual Nodes (V-Nodes): Each physical machine is mapped to multiple pseudo-random positions on the ring (e.g., 100-250 vnodes per server). This solves the Hotspot problem and distributes data with high uniformity across servers with differing hardware capacities.
+
+## UNIT 3: DATA PARTITIONING (SHARDING), REPLICATION & CACHING
+### Database Sharding
+Sharding breaks large monolithic datasets into smaller, distinct subsets stored on independent database instances:
+1. Range-Based Sharding: Partitions data based on key ranges (e.g., A-E, F-J). Supports range queries, but causes severe write hotspots on monotonically increasing keys (e.g., timestamps).
+2. Hash-Based Sharding: Partitions data based on $hash(key)$. Distributes write loads evenly, but makes range scans require querying every shard ("scatter-gather").
+
+### Replication Topologies
+- Single-Leader (Master-Slave): All writes directed exclusively to leader. Leader streams replication log (WAL) to read replicas. Read replicas handle read-heavy traffic.
+- Multi-Leader: Multiple nodes accept writes. Useful across multi-datacenter deployments; requires conflict resolution mechanisms (Last-Write-Wins, CRDTs).
+- Leaderless (Dynamo-style): Client writes directly to multiple replicas. Quorum condition: $W + R > N$ guarantees that the read quorum overlaps with the write quorum by at least one node containing the latest update.
+
+### Caching Strategies & Eviction Policies
+Caches store frequently accessed data in fast in-memory structures (Redis, Memcached):
+1. Cache-Aside (Lazy Loading): Application queries cache. On cache miss, reads from database, populates cache, and returns result.
+2. Write-Through: Application writes to cache; cache immediately and synchronously writes to database before confirming success.
+3. Write-Behind (Write-Back): Application writes to cache; cache acknowledges immediately and batches writes asynchronously to database (high throughput, risk of data loss on crash).
+4. Eviction Policies: Least Recently Used (LRU - doubly linked list + hash map), Least Frequently Used (LFU), Time-To-Live (TTL).
+
+## UNIT 4: THE CAP THEOREM, PACELC & DISTRIBUTED CONSENSUS
+### The CAP Theorem (Brewer's Conjecture)
+In an asynchronous distributed data store subject to network partitions, you can guarantee at most two of the following three properties:
+1. Consistency (Linearizability): Every read receives the most recent write or an error.
+2. Availability: Every non-failing node returns a non-error response for every request, without guarantee that it contains the latest write.
+3. Partition Tolerance: The system continues to operate despite arbitrary packet loss or network partitions between nodes.
+Since physical networks inevitably experience latency and disconnections, Partition Tolerance ($P$) is mandatory. Systems must trade off between $CP$ (Consistency over Availability) and $AP$ (Availability over Consistency).
+
+### The PACELC Theorem
+Expands CAP to normal operating conditions without network partitions:
+If there is a Partition ($P$), trade off Availability ($A$) and Consistency ($C$);
+ELSE ($E$), trade off Latency ($L$) and Consistency ($C$).
+
+### Distributed Consensus & The Raft Algorithm
+Consensus ensures multiple distributed servers agree on a sequence of state machine operations even when some fail:
+Raft decomposes consensus into three independent subproblems:
+1. Leader Election: When an existing leader heartbeat times out, a node transitions to Candidate, increments term number, votes for itself, and requests votes. Becomes Leader upon receiving majority votes ($N/2 + 1$).
+2. Log Replication: Leader appends client commands to its log and sends `AppendEntries` RPCs to followers. Commits entries once replicated on majority.
+3. Safety: If a leader has committed a log entry for a given term, that entry will be present in the logs of the leaders for all higher terms.
